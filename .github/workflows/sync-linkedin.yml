@@ -1,0 +1,30 @@
+name: Sync LinkedIn Articles
+
+on:
+  schedule:
+    - cron: '0 2 * * *'   # 每天 UTC 2:00（北京时间 10:00）跑一次
+  workflow_dispatch: {}     # 也支持手动触发
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run sync
+        env:
+          LINKEDIN_RSS_URL: ${{ secrets.LINKEDIN_RSS_URL }}
+        run: node scripts/sync-linkedin.js
+      - name: Commit and push if changed
+        run: |
+          git config user.name "linkedin-sync-bot"
+          git config user.email "actions@github.com"
+          git add content/posts/
+          git diff --cached --quiet && echo "No changes" && exit 0
+          git commit -m "sync: new LinkedIn articles $(date +%F)"
+          git push
